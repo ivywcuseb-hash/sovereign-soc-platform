@@ -211,6 +211,7 @@ import { PhishingUrlDeepInspectorLab } from './components/PhishingUrlDeepInspect
 import { SiteInboxAssistantBot } from './components/SiteInboxAssistantBot';
 import { EvidenceDailyChart } from './components/EvidenceDailyChart';
 import { AdvancedForensicSuite } from './components/AdvancedForensicSuite';
+import { IqCyberDefenseCenterLab } from './components/IqCyberDefenseCenterLab';
 import { ChangelogModal, OFFICIAL_CHANGELOG_ITEMS, getReadChangelogIds } from './components/ChangelogModal';
 import {
   computeSovereignAccessState,
@@ -15324,6 +15325,14 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
 
         {isTabVisible('advanced_forensic_suite') && (
           <AdvancedForensicSuite
+            currentInvestigationId={currentInvestigationId || undefined}
+            userUid={user?.uid}
+            onNotify={notifyStatus}
+          />
+        )}
+
+        {isTabVisible('iq_cyber_defense') && (
+          <IqCyberDefenseCenterLab
             currentInvestigationId={currentInvestigationId || undefined}
             userUid={user?.uid}
             onNotify={notifyStatus}
