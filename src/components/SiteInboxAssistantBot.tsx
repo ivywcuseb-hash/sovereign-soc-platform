@@ -18,8 +18,64 @@ import {
 } from 'lucide-react';
 import { auth } from '../firebase';
 import { apiUrl, safeReadJsonResponse } from '../utils/apiBase';
-import type { SiteAssistantSnapshot } from '../../api/site-assistant';
 import type { ToolkitAuditPayload } from './SecurityToolkitLabs';
+
+export interface SiteAssistantSnapshot {
+  userName?: string;
+  userEmail?: string;
+  userRole?: string;
+  activeTab?: string;
+  counts?: {
+    investigations: number;
+    evidence: number;
+    auditLogs: number;
+    custody: number;
+    savedReports: number;
+    liveFeeds: number;
+    telemetry: number;
+    criticalAlerts: number;
+    unlockedTools?: number;
+    lockedTools?: number;
+  };
+  investigations?: Array<{
+    title: string;
+    caseNumber?: string;
+    status: string;
+    createdAt: string;
+  }>;
+  evidence?: Array<{
+    fileName: string;
+    fileSize?: number;
+    sha256: string;
+    riskLevel?: string;
+    verdict?: string;
+    authenticityScore?: number;
+    detectedFileType?: string;
+    isMasqueraded?: boolean;
+    createdAt: string;
+  }>;
+  liveFeeds?: Array<{
+    title: string;
+    sourceName: string;
+    severity: string;
+    indicator: string;
+    publishedAt: string;
+  }>;
+  auditLogs?: Array<{
+    fileName: string;
+    verdict: string;
+    risk: string;
+    score: number;
+    type?: string;
+    timestamp: string;
+  }>;
+  availableTools?: Array<{
+    id: string;
+    label: string;
+    groupLabel: string;
+    lockedForFreeUsers?: boolean;
+  }>;
+}
 
 interface InboxMessage {
   id: string;

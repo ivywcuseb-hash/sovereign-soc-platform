@@ -86,6 +86,7 @@ import {
   Megaphone,
   Wrench,
   Info,
+  Bell,
 } from 'lucide-react';
 import {
   LayoutCustomizerDrawer,
@@ -209,6 +210,8 @@ import { IpIntelligenceAsnLookupLab } from './components/IpIntelligenceAsnLookup
 import { PhishingUrlDeepInspectorLab } from './components/PhishingUrlDeepInspectorLab';
 import { SiteInboxAssistantBot } from './components/SiteInboxAssistantBot';
 import { EvidenceDailyChart } from './components/EvidenceDailyChart';
+import { AdvancedForensicSuite } from './components/AdvancedForensicSuite';
+import { ChangelogModal, OFFICIAL_CHANGELOG_ITEMS, getReadChangelogIds } from './components/ChangelogModal';
 import {
   computeSovereignAccessState,
   isPlatformAdminOrOwner,
@@ -495,7 +498,7 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
   const [showVoiceCommandHud, setShowVoiceCommandHud] = useState<boolean>(false);
   const lastPickedFileRef = React.useRef<File | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'analyzer' | 'apk' | 'browser' | 'threat_intel' | 'deobfuscator' | 'binary_lab' | 'live_feeds' | 'email' | 'clipboard' | 'search' | 'ela' | 'hex' | 'audit' | 'evidence' | 'profile' | 'samples' | 'comparison' | 'custody' | 'parser' | 'reports' | 'breach_lookup' | 'archive_extractor' | 'ssl_inspector' | 'ip_mapper' | 'malware_hash' | 'pdf_forensics' | 'url_tracer' | 'steg_inspector' | 'cyber_telemetry' | 'vuln_kev_dashboard' | 'asset_os_dashboard' | 'live_voice' | 'dns_email_auditor' | 'yara_scanner' | 'jwt_inspector' | 'pcap_inspector' | 'log_analyzer' | 'exif_inspector' | 'live_dns_inspector' | 'iq_domain_auditor' | 'ip_isp_asn_lookup' | 'phishing_url_inspector' | 'site_assistant'>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppTabId>('dashboard');
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -1266,6 +1269,8 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
     return DEFAULT_UI_PREFERENCES;
   });
   const [showLayoutCustomizer, setShowLayoutCustomizer] = useState<boolean>(false);
+  const [showChangelogModal, setShowChangelogModal] = useState<boolean>(false);
+  const [changelogTick, setChangelogTick] = useState<number>(0);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
   const [uiSyncStatus, setUiSyncStatus] = useState<'idle' | 'saving' | 'saved' | 'local-only'>('idle');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
@@ -2417,6 +2422,40 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
     } catch (err) {
       console.error('Error creating investigation:', err);
       handleFirestoreError(err, OperationType.CREATE, 'investigations');
+    }
+  };
+
+  const handleCreateInvestigationFromThreat = async (title: string, sourceName: string, severity: string, link?: string) => {
+    const caseTitle = `تحقيق تهديد: ${title.substring(0, 50)}`;
+    const description = `تحقيق تم إنشاؤه تلقائياً من تغذية التهديدات الحية أو سجل العمليات.\nالمصدر: ${sourceName}\nالمستوى: ${severity}\nالرابط: ${link || '—'}\nوقت الإنشاء: ${new Date().toISOString()}`;
+    const invId = await createNewInvestigation(caseTitle, undefined, description, false);
+    if (invId) {
+      try {
+        const activeUid = auth.currentUser?.uid || user?.uid || 'default_user';
+        const dummyBytes = new TextEncoder().encode(title + sourceName);
+        const hashBuf = await crypto.subtle.digest('SHA-256', dummyBytes);
+        const sha256 = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        await addDoc(collection(db, 'evidence'), {
+          userId: activeUid,
+          investigationId: invId,
+          fileName: `مؤشر تهديد: ${title.substring(0, 40)}`,
+          fileSize: description.length,
+          mimeType: 'text/plain',
+          sha256,
+          storageStatus: 'cloud',
+          analysis: {
+            verdict: `تهديد حي مطابق (${sourceName}) - مستوى الخطورة: ${severity}`,
+            riskLevel: severity === 'critical' ? 'حرج' : severity === 'high' ? 'مرتفع' : 'متوسط',
+            authenticityScore: severity === 'critical' ? 20 : 80,
+            report: { title, sourceName, severity, link, createdAt: new Date().toISOString() }
+          },
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+        notifyStatus(`تم إنشاء التحقيق وربط مؤشر التهديد كدليل رقمي بنجاح في Firestore.`, 'success');
+      } catch (err: any) {
+        notifyStatus(`تم إنشاء التحقيق بنجاح (تعذر حفظ الدليل التلقائي: ${err?.message || ''})`, 'warning');
+      }
     }
   };
 
@@ -6206,6 +6245,25 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
             <>
               {/* Dynamic Layout & UI Customizer + Instant Procedural Randomizer */}
               <div className="flex items-center gap-1">
+                {(() => {
+                  const unreadCount = OFFICIAL_CHANGELOG_ITEMS.filter(i => !getReadChangelogIds().includes(i.id)).length;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setShowChangelogModal(true)}
+                      title="سجل التحديثات والميزات الجديدة"
+                      className="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 rounded-xl font-sans font-bold transition cursor-pointer shadow-sm"
+                    >
+                      <Bell className="w-3.5 h-3.5 animate-bounce" />
+                      <span className="hidden md:inline text-[11px]">التحديثات الجديدة</span>
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 bg-red-500 text-white rounded-full text-[9px] font-bold shadow-md">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => setShowLayoutCustomizer(true)}
@@ -14729,6 +14787,13 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
                               </button>
                             )}
                             <button
+                              onClick={() => void handleCreateInvestigationFromThreat(item.title, item.sourceName, item.severity, item.link)}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>فتح تحقيق من هذا التهديد</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </button>
+                            <button
                               onClick={() => void escalateLiveFeedItemToDashboard(item, false)}
                               className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-[10px] font-bold"
                             >
@@ -15254,6 +15319,14 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
                 sha256: p.sha256,
               })
             }
+          />
+        )}
+
+        {isTabVisible('advanced_forensic_suite') && (
+          <AdvancedForensicSuite
+            currentInvestigationId={currentInvestigationId || undefined}
+            userUid={user?.uid}
+            onNotify={notifyStatus}
           />
         )}
 
@@ -16074,6 +16147,14 @@ function SovereignForensicWorkspace({ onLockSystem }: { onLockSystem: () => void
               setLockedToolPromptTab(lockedId);
               setShowSubscriptionModal(true);
             }}
+          />
+
+          {/* Changelog & New Features Registry Modal */}
+          <ChangelogModal
+            isOpen={showChangelogModal}
+            onClose={() => setShowChangelogModal(false)}
+            onNavigateToTool={(toolId) => handleSelectTab(toolId as AppTabId)}
+            onStateUpdate={() => setChangelogTick(t => t + 1)}
           />
 
           {/* Subscription Paywall Modal (Never shown to Platform Owner / Admin or Active Subscribers) */}

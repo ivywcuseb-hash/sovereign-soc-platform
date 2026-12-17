@@ -108,7 +108,8 @@ export type AppTabId =
   | 'iq_domain_auditor'
   | 'ip_isp_asn_lookup'
   | 'phishing_url_inspector'
-  | 'site_assistant';
+  | 'site_assistant'
+  | 'advanced_forensic_suite';
 
 export type LayoutStructure =
   | 'top'
@@ -216,6 +217,7 @@ export const NAV_TABS_META: NavTabMeta[] = [
   { id: 'deobfuscator', label: 'فك تشويه السكربتات', shortLabel: 'السكربتات', group: 'security', groupLabel: 'الأدلة والهوية والبرمجيات' },
   { id: 'jwt_inspector', label: 'محلل رموز التوثيق (JWT)', shortLabel: 'محلل JWT', group: 'security', groupLabel: 'الأدلة والهوية والبرمجيات' },
   { id: 'log_analyzer', label: 'محلل السجلات الحقيقي (Real Log Analyzer)', shortLabel: 'محلل السجلات', group: 'security', groupLabel: 'الأدلة والهوية والبرمجيات' },
+  { id: 'advanced_forensic_suite', label: 'مختبر التحقيق المتقدم (Advanced Forensic Suite)', shortLabel: 'التحقيق المتقدم', group: 'security', groupLabel: 'الأدلة والهوية والبرمجيات' },
 
   // 5. المساعد والنظام
   { id: 'live_voice', label: 'المساعد الذكي والصوتي', shortLabel: 'المساعد الحي', group: 'system', groupLabel: 'المساعد والنظام' },
@@ -309,6 +311,8 @@ export function renderTabIcon(tabId: AppTabId, className = 'w-4 h-4') {
       return <ShieldAlert className={className} />;
     case 'site_assistant':
       return <Bot className={className} />;
+    case 'advanced_forensic_suite':
+      return <Cpu className={className} />;
     case 'profile':
       return <UserIcon className={className} />;
     default:

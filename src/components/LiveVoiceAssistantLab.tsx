@@ -18,7 +18,69 @@ import {
   Database,
 } from 'lucide-react';
 import { apiUrl, safeReadJsonResponse } from '../utils/apiBase';
-import type { SiteDataSnapshot } from '../../api/live-voice-turn';
+
+export interface SiteDataSnapshot {
+  userName?: string;
+  userEmail?: string;
+  userRole?: string;
+  activeTab?: string;
+  counts?: {
+    investigations: number;
+    evidence: number;
+    auditLogs: number;
+    custody: number;
+    savedReports: number;
+    liveFeeds: number;
+    telemetry: number;
+    criticalAlerts: number;
+  };
+  investigations?: Array<{
+    title: string;
+    caseNumber?: string;
+    status: string;
+    createdAt: string;
+  }>;
+  evidence?: Array<{
+    fileName: string;
+    fileSize?: number;
+    sha256: string;
+    riskLevel?: string;
+    verdict?: string;
+    authenticityScore?: number;
+    detectedFileType?: string;
+    isMasqueraded?: boolean;
+    createdAt: string;
+  }>;
+  auditLogs?: Array<{
+    fileName: string;
+    verdict: string;
+    risk: string;
+    score: number;
+    type?: string;
+    sha256: string;
+    timestamp: string;
+  }>;
+  liveFeeds?: Array<{
+    title: string;
+    sourceName: string;
+    category: string;
+    indicator: string;
+    severity: string;
+    severityAr: string;
+    cvssScore?: number;
+    publishedAt: string;
+  }>;
+  telemetry?: Array<{
+    subsystem: string;
+    level: string;
+    message: string;
+    timestamp: string;
+  }>;
+  currentAnalysis?: Record<string, any> | null;
+  apkResult?: Record<string, any> | null;
+  browserResult?: Record<string, any> | null;
+  threatIntelResult?: Record<string, any> | null;
+}
 
 export type LiveVoiceName = 'Zephyr' | 'Puck' | 'Charon' | 'Kore' | 'Fenrir';
 
